@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Manager + AI Subtasks</title>
+  <style>
+h1 {
+  background: rgba(255, 255, 255, 0.85);
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+ body {
+  font-family: system-ui, -apple-system, sans-serif;
+  max-width: 720px;
+  margin: 40px auto;
+  padding: 0 16px;
+  background-image: url(https://images.unsplash.com/photo-1432821596592-e2c18b78144f?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: #1f2937;
+	}
+    }
+    form, .task {
+      background: #fff;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+    }
+    button {
+      margin-top: 10px;
+      margin-right: 6px;
+      padding: 7px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+    }
+    .ai-btn {
+      background: #16a34a;
+    }
+    .del-btn {
+      background: #dc2626;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <h1>Task Manager + AI Subtasks</h1>
+
+  <form id="taskForm">
+    <label>Task Title
+      <input id="title" type="text" placeholder="e.g., Build portfolio site" required />
+    </label>
+    <label>Description
+      <textarea id="description" rows="2"></textarea>
+    </label>
+    <label>Priority
+      <select id="priority">
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+    </label>
+    <button type="submit">Add Task</button>
+  </form>
+
+  <div id="tasksList"></div>
+
+  <script>
+    async function loadTasks() {
+      const res = await fetch('/api/tasks');
+      const tasks = await res.json();
+      document.getElementById('tasksList').innerHTML = tasks.map(t => `
+        <div class="task">
+          <strong style="${t.completed ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${t.title}</strong> [${t.priority}]
+          <div>
+            <button onclick="toggleTask(${t.id})">${t.completed ? 'Undo' : 'Complete'}</button>
+            <button class="del-btn" onclick="deleteTask(${t.id})">Delete</button>
+            <button class="ai-btn" onclick="genSubtasks(${t.id}, this)">Generate AI Subtasks</button>
+          </div>
+          ${t.description ? `<p>${t.description}</p>` : ''}
+          <ul>${(t.subtasks || []).map(s => `<li>${s.title}</li>`).join('')}</ul>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('taskForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: document.getElementById('title').value,
+          description: document.getElementById('description').value,
+          priority: document.getElementById('priority').value
+        })
+      });
+      e.target.reset();
+      loadTasks();
+    });
+
+    async function toggleTask(id) {
+      await fetch(`/api/tasks/${id}/toggle`, { method: 'PATCH' });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    async function genSubtasks(id, btn) {
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+      const res = await fetch(`/api/tasks/${id}/subtasks/ai`, { method: 'POST' });
+      if (!res.ok) {
+        alert('AI failed—check GEMINI_API_KEY in .env');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Generate AI Subtasks';
+      loadTasks();
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>
