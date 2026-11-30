@@ -275,8 +275,39 @@
 <body>
   <div class="container">
     <h1 class="header-pill">Task Manager + AI Subtasks</h1>
+<div id="authCard" class="card">
+  <h2 id="authHeading" style="margin: 0 0 14px; font-family: 'Space Grotesk', sans-serif;">Log In</h2>
+  <div id="nameFieldGroup" class="form-group" style="display: none;">
+    <label for="authName">Name</label>
+    <input type="text" id="authName" placeholder="Your name" />
+  </div>
+  <div class="form-group">
+    <label for="authEmail">Email</label>
+    <input type="text" id="authEmail" placeholder="you@example.com" />
+  </div>
+  <div class="form-group">
+    <label for="authPassword">Password</label>
+    <input
+      type="password"
+      id="authPassword"
+      placeholder="At least 6 characters"
+      style="width: 100%; padding: 11px 14px; border: 1px solid var(--border-soft); border-radius: 10px; background: #ffffff; color: var(--ink-primary); font-family: inherit; font-size: 0.95rem;"
+    />
+  </div>
+  <div class="task-actions">
+    <button type="button" id="authSubmitBtn" class="btn btn-primary" onclick="handleAuthSubmit()">Log In</button>
+    <button type="button" id="authSwitchBtn" class="btn" style="background: #e5e7eb; color: #1f2421;" onclick="switchAuthMode()">
+      Create an account
+    </button>
+  </div>
+</div>
 
-    <form id="taskForm" class="card">
+<div id="sessionBar" class="card" style="display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+  <span id="sessionText" style="font-weight: 700;"></span>
+  <button type="button" class="btn btn-delete" onclick="handleLogout()">Log Out</button>
+</div>
+
+    <form id="taskForm" class="card" style="display: none;">
       <div class="form-group">
         <label for="title">Task Title</label>
         <input type="text" id="title" placeholder="e.g., Build portfolio site" required />
@@ -300,101 +331,182 @@
   </div>
 
   <script>
-    const taskForm = document.getElementById('taskForm');
-    const taskList = document.getElementById('taskList');
+  const authCard = document.getElementById('authCard');
+  const authHeading = document.getElementById('authHeading');
+  const nameFieldGroup = document.getElementById('nameFieldGroup');
+  const authSubmitBtn = document.getElementById('authSubmitBtn');
+  const authSwitchBtn = document.getElementById('authSwitchBtn');
+  const sessionBar = document.getElementById('sessionBar');
+  const sessionText = document.getElementById('sessionText');
+  const taskForm = document.getElementById('taskForm');
+  const taskList = document.getElementById('taskList');
 
-    async function loadTasks() {
-      const res = await fetch('/api/tasks');
-      const tasks = await res.json();
-      renderTasks(tasks);
+  let isSignUp = false;
+  let token = localStorage.getItem('auth_token') || '';
+  let currentUser = JSON.parse(localStorage.getItem('auth_user') || 'null');
+
+  function switchAuthMode() {
+    isSignUp = !isSignUp;
+    authHeading.textContent = isSignUp ? 'Sign Up' : 'Log In';
+    nameFieldGroup.style.display = isSignUp ? 'block' : 'none';
+    authSubmitBtn.textContent = isSignUp ? 'Sign Up' : 'Log In';
+    authSwitchBtn.textContent = isSignUp ? 'Already have an account? Log In' : 'Create an account';
+  }
+
+  async function handleAuthSubmit() {
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    const name = document.getElementById('authName').value.trim();
+    const endpoint = isSignUp ? '/api/auth/register' : '/api/auth/login';
+    const body = isSignUp ? { name, email, password } : { email, password };
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(data.error || 'Authentication failed');
+      return;
     }
 
-    function renderTasks(tasks) {
-      if (!tasks.length) {
-        taskList.innerHTML = '<div class="empty-state">No tasks yet. Add one above to get started!</div>';
-        return;
-      }
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem('auth_token', token);
+    localStorage.setItem('auth_user', JSON.stringify(currentUser));
+    document.getElementById('authPassword').value = '';
+    syncAuthState();
+    loadTasks();
+  }
 
-      taskList.innerHTML = tasks.map((task) => `
-        <div class="task-item ${task.completed ? 'completed' : ''}">
-          <div class="task-header">
-            <h3 class="task-title">${escapeHtml(task.title)}</h3>
-            <span class="badge badge-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
-          </div>
-          ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ''}
-          <div class="task-actions">
-            <button class="btn btn-complete" onclick="toggleTask(${task.id})">
-              ${task.completed ? 'Undo' : 'Complete'}
-            </button>
-            <button class="btn btn-delete" onclick="deleteTask(${task.id})">Delete</button>
-            <button class="btn btn-ai" id="ai-btn-${task.id}" onclick="generateSubtasks(${task.id})">
-              Generate AI Subtasks
-            </button>
-          </div>
-          ${task.subtasks && task.subtasks.length ? `
-            <ul class="subtasks">
-              ${task.subtasks.map((s) => `<li>${escapeHtml(s.title)}</li>`).join('')}
-            </ul>
-          ` : ''}
+  function handleLogout() {
+    token = '';
+    currentUser = null;
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    taskList.innerHTML = '';
+    syncAuthState();
+  }
+
+  function syncAuthState() {
+    const isLoggedIn = Boolean(token && currentUser);
+    authCard.style.display = isLoggedIn ? 'none' : 'block';
+    sessionBar.style.display = isLoggedIn ? 'flex' : 'none';
+    taskForm.style.display = isLoggedIn ? 'block' : 'none';
+    if (isLoggedIn) {
+      sessionText.textContent = `Logged in as ${currentUser.name} (${currentUser.email})`;
+    }
+  }
+
+  function apiFetch(url, options = {}) {
+    return fetch(url, {
+      ...options,
+      headers: {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
+
+  async function loadTasks() {
+    if (!token) return;
+    const res = await apiFetch('/api/tasks');
+    if (res.status === 401) {
+      handleLogout();
+      return;
+    }
+    const tasks = await res.json();
+    renderTasks(tasks);
+  }
+
+  function renderTasks(tasks) {
+    if (!tasks.length) {
+      taskList.innerHTML = '<div class="empty-state">No tasks yet. Add one above to get started!</div>';
+      return;
+    }
+
+    taskList.innerHTML = tasks.map((task) => `
+      <div class="task-item ${task.completed ? 'completed' : ''}">
+        <div class="task-header">
+          <h3 class="task-title">${escapeHtml(task.title)}</h3>
+          <span class="badge badge-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
         </div>
-      `).join('');
-    }
+        ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ''}
+        <div class="task-actions">
+          <button class="btn btn-complete" onclick="toggleTask(${task.id})">
+            ${task.completed ? 'Undo' : 'Complete'}
+          </button>
+          <button class="btn btn-delete" onclick="deleteTask(${task.id})">Delete</button>
+          <button class="btn btn-ai" id="ai-btn-${task.id}" onclick="generateSubtasks(${task.id})">
+            Generate AI Subtasks
+          </button>
+        </div>
+        ${task.subtasks && task.subtasks.length ? `
+          <ul class="subtasks">
+            ${task.subtasks.map((s) => `<li>${escapeHtml(s.title)}</li>`).join('')}
+          </ul>
+        ` : ''}
+      </div>
+    `).join('');
+  }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
-    taskForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const title = document.getElementById('title').value;
-      const description = document.getElementById('description').value;
-      const priority = document.getElementById('priority').value;
+  taskForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const title = document.getElementById('title').value;
+    const description = document.getElementById('description').value;
+    const priority = document.getElementById('priority').value;
 
-      await fetch('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, priority })
-      });
-
-      taskForm.reset();
-      loadTasks();
+    await apiFetch('/api/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, description, priority }),
     });
 
-    async function toggleTask(id) {
-      await fetch(`/api/tasks/${id}/toggle`, { method: 'PATCH' });
-      loadTasks();
-    }
-
-    async function deleteTask(id) {
-      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
-      loadTasks();
-    }
-
-    async function generateSubtasks(id) {
-      const btn = document.getElementById(`ai-btn-${id}`);
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Generating...';
-      }
-
-      try {
-        const res = await fetch(`/api/tasks/${id}/subtasks/ai`, { method: 'POST' });
-        if (!res.ok) throw new Error('Failed to generate');
-        await loadTasks();
-      } catch (err) {
-        alert('AI failed—check GEMINI_API_KEY in .env');
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Generate AI Subtasks';
-        }
-      }
-    }
-
+    taskForm.reset();
     loadTasks();
-  </script>
+  });
+
+  async function toggleTask(id) {
+    await apiFetch(`/api/tasks/${id}/toggle`, { method: 'PATCH' });
+    loadTasks();
+  }
+
+  async function deleteTask(id) {
+    await apiFetch(`/api/tasks/${id}`, { method: 'DELETE' });
+    loadTasks();
+  }
+
+  async function generateSubtasks(id) {
+    const btn = document.getElementById(`ai-btn-${id}`);
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Generating...';
+    }
+
+    try {
+      const res = await apiFetch(`/api/tasks/${id}/subtasks/ai`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to generate');
+      await loadTasks();
+    } catch (err) {
+      alert('AI failed—check GEMINI_API_KEY');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Generate AI Subtasks';
+      }
+    }
+  }
+
+  syncAuthState();
+  if (token) loadTasks();
+</script>
 </body>
 </html>
