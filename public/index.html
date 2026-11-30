@@ -4,119 +4,363 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Task Manager + AI Subtasks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-h1 {
-  background: rgba(255, 255, 255, 0.85);
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 8px;
-}
- body {
-  font-family: system-ui, -apple-system, sans-serif;
-  max-width: 720px;
-  margin: 40px auto;
-  padding: 0 16px;
-  background-image: url(https://images.unsplash.com/photo-1432821596592-e2c18b78144f?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D);
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  color: #1f2937;
-	}
+    :root {
+      --paper-bg: rgba(252, 249, 242, 0.92);
+      --paper-solid: #fcf9f2;
+      --ink-primary: #1f2421;
+      --ink-muted: #5c635e;
+      --accent-teal: #1b6b63;
+      --accent-teal-hover: #14534d;
+      --accent-amber: #c97a16;
+      --accent-red: #b83a2d;
+      --accent-red-hover: #962d22;
+      --border-soft: rgba(31, 36, 33, 0.14);
+      --shadow-card: 0 12px 32px rgba(20, 24, 22, 0.18);
     }
-    form, .task {
-      background: #fff;
-      padding: 16px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+
+    * {
+      box-sizing: border-box;
     }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      color: var(--ink-primary);
+      background-image: linear-gradient(rgba(22, 20, 18, 0.28), rgba(22, 20, 18, 0.38)),
+        url('https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1920&q=80');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      padding: 32px 16px 56px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .header-pill {
+      display: inline-block;
+      background: var(--paper-solid);
+      color: var(--ink-primary);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.85rem;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      border: 1px solid var(--border-soft);
+      margin: 0 0 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .card {
+      background: var(--paper-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
     label {
       display: block;
-      margin-top: 10px;
-      font-weight: 600;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--ink-primary);
     }
-    input, textarea, select {
+
+    input[type="text"],
+    textarea,
+    select {
       width: 100%;
-      box-sizing: border-box;
-      padding: 8px;
-      margin-top: 4px;
-      border: 1px solid #d1d5db;
-      border-radius: 6px;
+      padding: 11px 14px;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #ffffff;
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    button {
-      margin-top: 10px;
-      margin-right: 6px;
-      padding: 7px 12px;
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 3px rgba(27, 107, 99, 0.18);
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .btn {
       border: none;
-      border-radius: 6px;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
       cursor: pointer;
-      background: #2563eb;
-      color: #fff;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
     }
-    .ai-btn {
-      background: #16a34a;
+
+    .btn:active {
+      transform: translateY(1px);
     }
-    .del-btn {
-      background: #dc2626;
-    }
-    button:disabled {
-      opacity: 0.6;
+
+    .btn:disabled {
+      opacity: 0.65;
       cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-teal);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-teal-hover);
+    }
+
+    .btn-complete {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-complete:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-delete {
+      background: var(--accent-red);
+      color: #ffffff;
+    }
+
+    .btn-delete:hover {
+      background: var(--accent-red-hover);
+    }
+
+    .btn-ai {
+      background: var(--accent-amber);
+      color: #ffffff;
+    }
+
+    .btn-ai:hover {
+      background: #b06910;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .task-item {
+      background: var(--paper-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-soft);
+      border-left: 5px solid var(--accent-teal);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .task-item.completed {
+      opacity: 0.78;
+      border-left-color: var(--ink-muted);
+    }
+
+    .task-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .task-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-High {
+      background: rgba(184, 58, 45, 0.14);
+      color: #8f261b;
+    }
+
+    .badge-Medium {
+      background: rgba(201, 122, 22, 0.16);
+      color: #8f5309;
+    }
+
+    .badge-Low {
+      background: rgba(27, 107, 99, 0.14);
+      color: #14534d;
+    }
+
+    .task-desc {
+      margin: 4px 0 14px;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .subtasks {
+      margin: 14px 0 0;
+      padding: 12px 16px 12px 30px;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      font-size: 0.92rem;
+    }
+
+    .subtasks li {
+      margin-bottom: 6px;
+    }
+
+    .subtasks li:last-child {
+      margin-bottom: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--ink-muted);
+      background: var(--paper-bg);
+      padding: 24px;
+      border-radius: 14px;
+      border: 1px dashed var(--border-soft);
     }
   </style>
 </head>
 <body>
-  <h1>Task Manager + AI Subtasks</h1>
+  <div class="container">
+    <h1 class="header-pill">Task Manager + AI Subtasks</h1>
 
-  <form id="taskForm">
-    <label>Task Title
-      <input id="title" type="text" placeholder="e.g., Build portfolio site" required />
-    </label>
-    <label>Description
-      <textarea id="description" rows="2"></textarea>
-    </label>
-    <label>Priority
-      <select id="priority">
-        <option value="Low">Low</option>
-        <option value="Medium" selected>Medium</option>
-        <option value="High">High</option>
-      </select>
-    </label>
-    <button type="submit">Add Task</button>
-  </form>
+    <form id="taskForm" class="card">
+      <div class="form-group">
+        <label for="title">Task Title</label>
+        <input type="text" id="title" placeholder="e.g., Build portfolio site" required />
+      </div>
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea id="description" placeholder="Optional details to guide AI subtask generation..."></textarea>
+      </div>
+      <div class="form-group">
+        <label for="priority">Priority</label>
+        <select id="priority">
+          <option value="Low">Low</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="High">High</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Add Task</button>
+    </form>
 
-  <div id="tasksList"></div>
+    <div id="taskList" class="task-list"></div>
+  </div>
 
   <script>
+    const taskForm = document.getElementById('taskForm');
+    const taskList = document.getElementById('taskList');
+
     async function loadTasks() {
       const res = await fetch('/api/tasks');
       const tasks = await res.json();
-      document.getElementById('tasksList').innerHTML = tasks.map(t => `
-        <div class="task">
-          <strong style="${t.completed ? 'text-decoration: line-through; opacity: 0.6;' : ''}">${t.title}</strong> [${t.priority}]
-          <div>
-            <button onclick="toggleTask(${t.id})">${t.completed ? 'Undo' : 'Complete'}</button>
-            <button class="del-btn" onclick="deleteTask(${t.id})">Delete</button>
-            <button class="ai-btn" onclick="genSubtasks(${t.id}, this)">Generate AI Subtasks</button>
+      renderTasks(tasks);
+    }
+
+    function renderTasks(tasks) {
+      if (!tasks.length) {
+        taskList.innerHTML = '<div class="empty-state">No tasks yet. Add one above to get started!</div>';
+        return;
+      }
+
+      taskList.innerHTML = tasks.map((task) => `
+        <div class="task-item ${task.completed ? 'completed' : ''}">
+          <div class="task-header">
+            <h3 class="task-title">${escapeHtml(task.title)}</h3>
+            <span class="badge badge-${escapeHtml(task.priority)}">${escapeHtml(task.priority)}</span>
           </div>
-          ${t.description ? `<p>${t.description}</p>` : ''}
-          <ul>${(t.subtasks || []).map(s => `<li>${s.title}</li>`).join('')}</ul>
+          ${task.description ? `<p class="task-desc">${escapeHtml(task.description)}</p>` : ''}
+          <div class="task-actions">
+            <button class="btn btn-complete" onclick="toggleTask(${task.id})">
+              ${task.completed ? 'Undo' : 'Complete'}
+            </button>
+            <button class="btn btn-delete" onclick="deleteTask(${task.id})">Delete</button>
+            <button class="btn btn-ai" id="ai-btn-${task.id}" onclick="generateSubtasks(${task.id})">
+              Generate AI Subtasks
+            </button>
+          </div>
+          ${task.subtasks && task.subtasks.length ? `
+            <ul class="subtasks">
+              ${task.subtasks.map((s) => `<li>${escapeHtml(s.title)}</li>`).join('')}
+            </ul>
+          ` : ''}
         </div>
       `).join('');
     }
 
-    document.getElementById('taskForm').addEventListener('submit', async (e) => {
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    taskForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const title = document.getElementById('title').value;
+      const description = document.getElementById('description').value;
+      const priority = document.getElementById('priority').value;
+
       await fetch('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: document.getElementById('title').value,
-          description: document.getElementById('description').value,
-          priority: document.getElementById('priority').value
-        })
+        body: JSON.stringify({ title, description, priority })
       });
-      e.target.reset();
+
+      taskForm.reset();
       loadTasks();
     });
 
@@ -130,16 +374,24 @@ h1 {
       loadTasks();
     }
 
-    async function genSubtasks(id, btn) {
-      btn.disabled = true;
-      btn.textContent = 'Generating...';
-      const res = await fetch(`/api/tasks/${id}/subtasks/ai`, { method: 'POST' });
-      if (!res.ok) {
-        alert('AI failed—check GEMINI_API_KEY in .env');
+    async function generateSubtasks(id) {
+      const btn = document.getElementById(`ai-btn-${id}`);
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Generating...';
       }
-      btn.disabled = false;
-      btn.textContent = 'Generate AI Subtasks';
-      loadTasks();
+
+      try {
+        const res = await fetch(`/api/tasks/${id}/subtasks/ai`, { method: 'POST' });
+        if (!res.ok) throw new Error('Failed to generate');
+        await loadTasks();
+      } catch (err) {
+        alert('AI failed—check GEMINI_API_KEY in .env');
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Generate AI Subtasks';
+        }
+      }
     }
 
     loadTasks();
